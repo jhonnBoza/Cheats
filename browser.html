@@ -682,6 +682,7 @@
     // ============ ESTADO ============
     let mouseX = 0, mouseY = 0;
     let playerX = null, playerY = null;
+    let targetX = null, targetY = null;
     let overlayCanvas = null;
     
     // ============ FÍSICA DE DRAGONBOUND ============
@@ -695,75 +696,82 @@
     const MAX_VELOCITY = 25;       // Velocidad máxima
     
     function calculateTrajectory(startX, startY, targetX, targetY) {
-        const points = [];
-        
-        // Calcular ángulo hacia el objetivo
         const dx = targetX - startX;
         const dy = targetY - startY;
         const distance = Math.sqrt(dx * dx + dy * dy);
-        const angleRad = Math.atan2(dy, dx);
+        const direction = dx >= 0 ? 1 : -1;
         
-        // Velocidad inicial basada en potencia (0-100%)
-        // En DragonBound, potencia 100% = velocidad máxima
-        const powerFactor = config.power / 100;
-        const initialVelocity = MAX_VELOCITY * powerFactor;
+        // Buscar el mejor ángulo y potencia que llegue al objetivo
+        let bestAngle = 45;
+        let bestPower = 50;
+        let bestPoints = [];
+        let bestDist = Infinity;
         
-        // Componentes de velocidad
-        let vx = initialVelocity * Math.cos(angleRad);
-        let vy = initialVelocity * Math.sin(angleRad);
-        
-        // Efecto del viento (afecta solo horizontalmente)
-        // Fórmula de DragonBound: viento/2 = ajuste en grados
-        const windEffect = (config.wind * config.windDirection) * 0.05;
-        
-        let x = startX;
-        let y = startY;
-        
-        // Simular trayectoria
-        for (let t = 0; t < 800; t++) {
-            points.push({ x, y, t: t * TIME_STEP });
-            
-            // Aplicar física
-            vy += config.gravity * TIME_STEP * PIXELS_PER_UNIT;  // Gravedad
-            vx += windEffect;  // Viento horizontal
-            
-            // Resistencia del aire mínima
-            vx *= 0.999;
-            vy *= 0.999;
-            
-            // Actualizar posición
-            x += vx;
-            y += vy;
-            
-            // Límites de pantalla
-            if (y > window.innerHeight + 100) break;
-            if (x < -100 || x > window.innerWidth + 100) break;
-            if (y > startY + 600) break;
-        }
-        
-        // Calcular ángulo para mostrar (formato DragonBound: 0-90°)
-        let angleDeg = -angleRad * (180 / Math.PI);
-        
-        // Ajuste por viento (regla del juego: viento/2 = ajuste)
-        const windAdjust = Math.abs(config.wind) / 2;
-        
-        // Convertir a formato del juego
-        if (angleDeg < 0) angleDeg += 360;
-        if (angleDeg > 90 && angleDeg <= 180) {
-            angleDeg = 180 - angleDeg;
-        } else if (angleDeg > 180 && angleDeg <= 270) {
-            angleDeg = angleDeg - 180;
-        } else if (angleDeg > 270) {
-            angleDeg = 360 - angleDeg;
+        // Probar diferentes combinaciones de ángulo y potencia
+        for (let power = 10; power <= 100; power += 2) {
+            for (let angle = 20; angle <= 80; angle += 1) {
+                const result = simulateShot(startX, startY, angle * direction, power, targetX, targetY);
+                
+                if (result.minDist < bestDist) {
+                    bestDist = result.minDist;
+                    bestAngle = angle;
+                    bestPower = power;
+                    bestPoints = result.points;
+                }
+                
+                // Si está muy cerca, parar
+                if (bestDist < 15) break;
+            }
+            if (bestDist < 15) break;
         }
         
         return { 
-            points, 
-            angle: Math.abs(angleDeg).toFixed(1),
-            distance: (distance / PIXELS_PER_UNIT).toFixed(0),
-            rawAngle: angleRad * (180 / Math.PI),
-            windAdjust: windAdjust.toFixed(1)
+            points: bestPoints, 
+            angle: bestAngle.toFixed(1),
+            power: bestPower,
+            distance: Math.round(distance),
+            accuracy: Math.max(0, 100 - bestDist).toFixed(0)
         };
+    }
+    
+    function simulateShot(startX, startY, angleDeg, power, targetX, targetY) {
+        const points = [];
+        const angleRad = angleDeg * (Math.PI / 180);
+        
+        // Velocidad basada en potencia
+        const velocity = power * 0.18;
+        let vx = velocity * Math.cos(angleRad);
+        let vy = -velocity * Math.sin(angleRad); // Negativo = hacia arriba
+        
+        // Viento
+        const windEffect = (config.wind * config.windDirection) * 0.003;
+        
+        let x = startX;
+        let y = startY;
+        let minDist = Infinity;
+        
+        for (let t = 0; t < 600; t++) {
+            points.push({ x, y });
+            
+            // Distancia al objetivo
+            const dist = Math.sqrt((x - targetX) ** 2 + (y - targetY) ** 2);
+            if (dist < minDist) minDist = dist;
+            
+            // Física
+            vy += 0.12;  // Gravedad (hacia abajo)
+            vx += windEffect;
+            vx *= 0.999;
+            vy *= 0.999;
+            
+            x += vx;
+            y += vy;
+            
+            // Límites
+            if (y > window.innerHeight + 50) break;
+            if (x < -50 || x > window.innerWidth + 50) break;
+        }
+        
+        return { points, minDist };
     }
     
     // ============ PANEL HTML MOVIBLE ============
@@ -815,11 +823,11 @@
                 </div>
                 
                 <div class="controls-section">
-                    <div class="control-item"><kbd>P</kbd> Fijar pos</div>
+                    <div class="control-item"><kbd>1</kbd> Fijar TÚ</div>
+                    <div class="control-item"><kbd>2</kbd> Fijar Objetivo</div>
                     <div class="control-item"><kbd>R</kbd> Reset</div>
-                    <div class="control-item"><kbd>↑↓</kbd> Potencia</div>
                     <div class="control-item"><kbd>←→</kbd> Viento</div>
-                    <div class="control-item"><kbd>W</kbd> Dir. viento</div>
+                    <div class="control-item"><kbd>↑↓</kbd> Potencia</div>
                     <div class="control-item"><kbd>H</kbd> Ocultar</div>
                 </div>
             </div>
@@ -1013,12 +1021,14 @@
         if (panel) panel.style.cursor = '';
     }
     
+    let recommendedPower = 50;
+    
     function updatePanel() {
         if (!panel || panelMinimized) return;
         
         document.getElementById('angle-value').textContent = currentAngle + '°';
-        document.getElementById('power-value').textContent = config.power + '%';
-        document.getElementById('power-bar').style.width = config.power + '%';
+        document.getElementById('power-value').textContent = recommendedPower + '%';
+        document.getElementById('power-bar').style.width = recommendedPower + '%';
         document.getElementById('distance-value').textContent = currentDistance + ' px';
         
         const windEl = document.getElementById('wind-value');
@@ -1031,11 +1041,14 @@
         }
         
         const posEl = document.getElementById('position-value');
-        if (playerX !== null) {
-            posEl.textContent = '✓ ' + Math.round(playerX) + ', ' + Math.round(playerY);
+        if (playerX !== null && targetX !== null) {
+            posEl.textContent = '✓ TÚ y Objetivo';
             posEl.style.color = '#4caf50';
+        } else if (playerX !== null) {
+            posEl.textContent = '✓ TÚ (falta 2)';
+            posEl.style.color = '#ffff00';
         } else {
-            posEl.textContent = '⚠ No fijada';
+            posEl.textContent = '⚠ Presiona 1';
             posEl.style.color = '#ff9800';
         }
     }
@@ -1061,28 +1074,166 @@
         const ctx = overlayCanvas.getContext('2d');
         ctx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
         
+        // Usar objetivo fijo si existe, sino usar posición del mouse
+        const aimX = targetX !== null ? targetX : mouseX;
+        const aimY = targetY !== null ? targetY : mouseY;
+        
         if (playerX !== null && playerY !== null) {
-            const trajectory = calculateTrajectory(playerX, playerY, mouseX, mouseY);
+            const trajectory = calculateTrajectory(playerX, playerY, aimX, aimY);
             currentAngle = trajectory.angle;
             currentDistance = trajectory.distance;
+            recommendedPower = trajectory.power || 50;
             
             if (trajectory.points.length > 1) {
-                drawTrajectory(ctx, trajectory);
+                drawTrajectory(ctx, trajectory, aimX, aimY);
             }
+            
+            // Dibujar marcador TÚ
+            drawMarker(ctx, playerX, playerY, 'TÚ', '#00ffff');
+            
+            // Dibujar marcador OBJETIVO si está fijo
+            if (targetX !== null && targetY !== null) {
+                drawMarker(ctx, targetX, targetY, '🎯', '#ff4444');
+            }
+            
+            // Mostrar panel grande de potencia
+            drawPowerPanel(ctx);
         } else {
             currentAngle = '--';
             currentDistance = '--';
+            recommendedPower = 50;
         }
+        
+        // Mostrar cursor fantasma
+        drawGhostCursor(ctx);
         
         updatePanel();
         requestAnimationFrame(render);
     }
     
-    function drawTrajectory(ctx, trajectory) {
+    function drawGhostCursor(ctx) {
+        // Círculo que sigue al mouse
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.arc(mouseX, mouseY, 12, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        
+        // Texto de ayuda
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+        ctx.font = '10px Arial';
+        ctx.textAlign = 'center';
+        
+        if (playerX === null) {
+            ctx.fillText('[1] Fijar TÚ', mouseX, mouseY + 25);
+        } else if (targetX === null) {
+            ctx.fillText('[2] Fijar Objetivo', mouseX, mouseY + 25);
+        }
+    }
+    
+    function drawPowerPanel(ctx) {
+        // Panel grande de potencia recomendada en la parte inferior
+        const panelW = 260;
+        const panelH = 75;
+        const x = overlayCanvas.width / 2 - panelW / 2;
+        const y = overlayCanvas.height - panelH - 100;
+        
+        // Fondo
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.9)';
+        ctx.strokeStyle = '#00ff00';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(x, y, panelW, panelH, 12);
+        ctx.fill();
+        ctx.stroke();
+        
+        // Título
+        ctx.fillStyle = '#00ff00';
+        ctx.font = 'bold 14px Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText('⚡ PARA LA BARRA EN:', x + panelW/2, y + 22);
+        
+        // Número grande
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 32px Arial';
+        ctx.fillText(recommendedPower + '%', x + panelW/2, y + 55);
+        
+        // Barra visual
+        const barX = x + 15;
+        const barY = y + panelH - 12;
+        const barW = panelW - 30;
+        const barH = 8;
+        
+        // Fondo barra
+        ctx.fillStyle = '#333';
+        ctx.beginPath();
+        ctx.roundRect(barX, barY, barW, barH, 4);
+        ctx.fill();
+        
+        // Gradiente
+        const grad = ctx.createLinearGradient(barX, 0, barX + barW, 0);
+        grad.addColorStop(0, '#00ff00');
+        grad.addColorStop(0.5, '#ffff00');
+        grad.addColorStop(1, '#ff0000');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.roundRect(barX, barY, barW, barH, 4);
+        ctx.fill();
+        
+        // Indicador
+        const indicatorX = barX + (barW * recommendedPower / 100);
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#000';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(indicatorX, barY - 4);
+        ctx.lineTo(indicatorX - 5, barY - 10);
+        ctx.lineTo(indicatorX + 5, barY - 10);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        
+        ctx.textAlign = 'left';
+    }
+    
+    function drawMarker(ctx, x, y, label, color) {
+        const r = 16;
+        
+        // Pulso
+        const pulse = Math.sin(Date.now() / 200) * 3 + r + 5;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.globalAlpha = 0.4;
+        ctx.beginPath();
+        ctx.arc(x, y, pulse, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        
+        // Círculo
+        ctx.fillStyle = color;
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        
+        // Label
+        ctx.fillStyle = label === 'TÚ' ? '#000' : '#fff';
+        ctx.font = 'bold 11px Arial';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, x, y);
+        ctx.textBaseline = 'alphabetic';
+    }
+    
+    function drawTrajectory(ctx, trajectory, aimX, aimY) {
         const points = trajectory.points;
         
         // Gradiente
-        const grad = ctx.createLinearGradient(playerX, playerY, mouseX, mouseY);
+        const grad = ctx.createLinearGradient(playerX, playerY, aimX, aimY);
         grad.addColorStop(0, '#00ffff');
         grad.addColorStop(0.3, '#00ff88');
         grad.addColorStop(0.6, '#ffff00');
@@ -1117,32 +1268,16 @@
             ctx.fill();
         }
         
-        // Punto de inicio (TÚ)
-        ctx.fillStyle = '#00ffff';
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.arc(playerX, playerY, 14, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        
-        ctx.fillStyle = '#000';
-        ctx.font = 'bold 10px Arial';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('TÚ', playerX, playerY);
-        
         // Punto de impacto
         const impact = points[points.length - 1];
         
-        // Círculo exterior
-        ctx.strokeStyle = '#ff6600';
+        // Círculo exterior pulsante
+        const pulseR = Math.sin(Date.now() / 150) * 5 + 28;
+        ctx.strokeStyle = 'rgba(255, 102, 0, 0.5)';
         ctx.lineWidth = 2;
-        ctx.setLineDash([5, 5]);
         ctx.beginPath();
-        ctx.arc(impact.x, impact.y, 25, 0, Math.PI * 2);
+        ctx.arc(impact.x, impact.y, pulseR, 0, Math.PI * 2);
         ctx.stroke();
-        ctx.setLineDash([]);
         
         // Círculo interior
         ctx.fillStyle = '#ff6600';
@@ -1174,48 +1309,57 @@
     });
     
     document.addEventListener('keydown', e => {
-        const key = e.key.toLowerCase();
+        const key = e.key;
         
-        // P = Fijar posición
-        if (key === 'p') {
+        // 1 = Fijar posición TÚ
+        if (key === '1') {
             playerX = mouseX;
             playerY = mouseY;
-            console.log('📍 Posición fijada:', playerX, playerY);
+            console.log('📍 TÚ fijado:', playerX, playerY);
+        }
+        
+        // 2 = Fijar posición OBJETIVO
+        if (key === '2') {
+            targetX = mouseX;
+            targetY = mouseY;
+            console.log('🎯 OBJETIVO fijado:', targetX, targetY);
         }
         
         // R = Reset
-        if (key === 'r') {
+        if (key.toLowerCase() === 'r') {
             playerX = null;
             playerY = null;
-            console.log('🔄 Posición reseteada');
+            targetX = null;
+            targetY = null;
+            console.log('🔄 Posiciones reseteadas');
         }
         
         // Flechas arriba/abajo = Potencia
-        if (e.key === 'ArrowUp') {
+        if (key === 'ArrowUp') {
             e.preventDefault();
             config.power = Math.min(100, config.power + 5);
             console.log('⬆️ Potencia:', config.power + '%');
         }
-        if (e.key === 'ArrowDown') {
+        if (key === 'ArrowDown') {
             e.preventDefault();
             config.power = Math.max(5, config.power - 5);
             console.log('⬇️ Potencia:', config.power + '%');
         }
         
         // Flechas izq/der = Viento
-        if (e.key === 'ArrowRight') {
+        if (key === 'ArrowRight') {
             e.preventDefault();
             config.wind = Math.min(26, config.wind + 1);
             console.log('→ Viento:', config.wind);
         }
-        if (e.key === 'ArrowLeft') {
+        if (key === 'ArrowLeft') {
             e.preventDefault();
             config.wind = Math.max(0, config.wind - 1);
             console.log('← Viento:', config.wind);
         }
         
         // W = Cambiar dirección del viento
-        if (key === 'w') {
+        if (key.toLowerCase() === 'w') {
             config.windDirection *= -1;
             console.log('🔄 Dirección del viento:', config.windDirection > 0 ? 'Derecha →' : '← Izquierda');
         }
@@ -1227,7 +1371,7 @@
         }
         
         // H = Ocultar/mostrar panel
-        if (key === 'h') {
+        if (key.toLowerCase() === 'h') {
             if (panel) {
                 panel.classList.toggle('hidden');
                 console.log('👁️ Panel:', panel.classList.contains('hidden') ? 'oculto' : 'visible');
@@ -1250,7 +1394,7 @@
             
             webview.executeJavaScript(hackCode).then(() => {
                 console.log('✅ Hack inyectado correctamente');
-                hackStatusText.textContent = 'Hack: Activo - Presiona P para fijar';
+                hackStatusText.textContent = 'Hack: Activo - [1] TÚ, [2] Objetivo';
             }).catch(err => {
                 console.error('Error inyectando hack:', err);
             });
