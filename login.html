@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DragonBound Hack - Login</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;500;600;700&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            overflow: hidden;
+            background: #0a0a0f;
+        }
+        
+        /* Panel izquierdo - Branding */
+        .left-panel {
+            flex: 1;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 40px;
+            position: relative;
+            overflow: hidden;
+            -webkit-app-region: drag;
+        }
+        
+        .left-panel::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(233, 69, 96, 0.1) 0%, transparent 50%);
+            animation: pulse 4s ease-in-out infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 0.5; }
+            50% { transform: scale(1.1); opacity: 0.8; }
+        }
+        
+        .brand-content {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+        }
+        
+        .dragon-icon {
+            font-size: 100px;
+            margin-bottom: 20px;
+            filter: drop-shadow(0 0 30px rgba(233, 69, 96, 0.8));
+            animation: float 3s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+        
+        .brand-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 42px;
+            font-weight: 900;
+            color: #fff;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            margin-bottom: 10px;
+            text-shadow: 0 0 30px rgba(233, 69, 96, 0.8);
+        }
+        
+        .brand-subtitle {
+            font-size: 18px;
+            color: #e94560;
+            text-transform: uppercase;
+            letter-spacing: 5px;
+            margin-bottom: 40px;
+        }
+        
+        .features-list {
+            list-style: none;
+            text-align: left;
+        }
+        
+        .features-list li {
+            color: #aaa;
+            font-size: 16px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .features-list li span {
+            font-size: 22px;
+        }
+        
+        /* Panel derecho - Login */
+        .right-panel {
+            width: 420px;
+            background: linear-gradient(180deg, #0d0d12 0%, #151520 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 50px;
+            position: relative;
+            border-left: 1px solid rgba(233, 69, 96, 0.3);
+        }
+        
+        .close-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            color: #666;
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.3s;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            -webkit-app-region: no-drag;
+        }
+        
+        .close-btn:hover {
+            color: #fff;
+            background: #e94560;
+        }
+        
+        .login-header {
+            margin-bottom: 40px;
+        }
+        
+        .login-header h2 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 24px;
+            color: #fff;
+            margin-bottom: 8px;
+        }
+        
+        .login-header p {
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .form-group {
+            margin-bottom: 25px;
+        }
+        
+        .form-group label {
+            display: block;
+            color: #888;
+            margin-bottom: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .input-wrapper {
+            position: relative;
+        }
+        
+        .input-wrapper .icon {
+            position: absolute;
+            left: 18px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 18px;
+            color: #555;
+            transition: color 0.3s;
+        }
+        
+        .form-group input {
+            width: 100%;
+            padding: 18px 20px 18px 50px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid #2a2a35;
+            border-radius: 12px;
+            color: white;
+            font-size: 16px;
+            font-family: 'Rajdhani', sans-serif;
+            transition: all 0.3s;
+        }
+        
+        .form-group input:focus {
+            outline: none;
+            border-color: #e94560;
+            background: rgba(233, 69, 96, 0.05);
+            box-shadow: 0 0 20px rgba(233, 69, 96, 0.2);
+        }
+        
+        .form-group input:focus + .icon,
+        .form-group input:not(:placeholder-shown) + .icon {
+            color: #e94560;
+        }
+        
+        .form-group input::placeholder {
+            color: #555;
+        }
+        
+        .btn-login {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(135deg, #e94560 0%, #c73e54 100%);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-size: 16px;
+            font-weight: 700;
+            font-family: 'Orbitron', sans-serif;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-top: 10px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .btn-login::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s;
+        }
+        
+        .btn-login:hover::before {
+            left: 100%;
+        }
+        
+        .btn-login:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(233, 69, 96, 0.4);
+        }
+        
+        .btn-login:active {
+            transform: translateY(-1px);
+        }
+        
+        .btn-login:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .error-message {
+            background: rgba(255, 50, 50, 0.1);
+            border: 1px solid rgba(255, 68, 68, 0.5);
+            color: #ff6666;
+            padding: 14px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            text-align: center;
+            font-size: 14px;
+            display: none;
+        }
+        
+        .error-message.show {
+            display: block;
+            animation: shake 0.5s ease;
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-8px); }
+            40% { transform: translateX(8px); }
+            60% { transform: translateX(-8px); }
+            80% { transform: translateX(8px); }
+        }
+        
+        .footer {
+            margin-top: 30px;
+            text-align: center;
+            color: #444;
+            font-size: 13px;
+        }
+        
+        .version {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #333;
+            font-size: 11px;
+            letter-spacing: 1px;
+        }
+        
+        /* Decoraciones */
+        .decoration {
+            position: absolute;
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(233, 69, 96, 0.1) 0%, transparent 70%);
+            pointer-events: none;
+        }
+        
+        .decoration-1 {
+            top: -100px;
+            right: -100px;
+        }
+        
+        .decoration-2 {
+            bottom: -100px;
+            left: -100px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Panel izquierdo con branding -->
+    <div class="left-panel">
+        <div class="brand-content">
+            <div class="dragon-icon">🎯</div>
+            <h1 class="brand-title">DragonBound</h1>
+            <p class="brand-subtitle">Hack Tool</p>
+            
+            <ul class="features-list">
+                <li><span>🎯</span> Asistencia de puntería avanzada</li>
+                <li><span>📐</span> Visualización de trayectoria en tiempo real</li>
+                <li><span>⚡</span> Cálculo automático de ángulo y potencia</li>
+                <li><span>🔒</span> Indetectable y seguro</li>
+                <li><span>🎮</span> Fácil de usar</li>
+            </ul>
+        </div>
+    </div>
+    
+    <!-- Panel derecho con login -->
+    <div class="right-panel">
+        <div class="decoration decoration-1"></div>
+        <div class="decoration decoration-2"></div>
+        
+        <button class="close-btn" id="closeBtn">✕</button>
+        
+        <div class="login-header">
+            <h2>Iniciar Sesión</h2>
+            <p>Ingresa tus credenciales para continuar</p>
+        </div>
+        
+        <div class="error-message" id="errorMsg">
+            ❌ Usuario o contraseña incorrectos
+        </div>
+        
+        <form id="loginForm">
+            <div class="form-group">
+                <label>Usuario</label>
+                <div class="input-wrapper">
+                    <input type="text" id="username" placeholder="Ingresa tu usuario" autocomplete="off" required>
+                    <span class="icon">👤</span>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label>Contraseña</label>
+                <div class="input-wrapper">
+                    <input type="password" id="password" placeholder="Ingresa tu contraseña" required>
+                    <span class="icon">🔒</span>
+                </div>
+            </div>
+            
+            <button type="submit" class="btn-login" id="btnLogin">
+                🚀 Entrar
+            </button>
+        </form>
+        
+        <div class="footer">
+            Contacta al administrador para obtener acceso
+        </div>
+        
+        <div class="version">v1.0.0</div>
+    </div>
+    
+    <script>
+        const { ipcRenderer } = require('electron');
+        
+        const form = document.getElementById('loginForm');
+        const errorMsg = document.getElementById('errorMsg');
+        const btnLogin = document.getElementById('btnLogin');
+        const usernameInput = document.getElementById('username');
+        const passwordInput = document.getElementById('password');
+        const closeBtn = document.getElementById('closeBtn');
+        
+        closeBtn.addEventListener('click', () => {
+            window.close();
+        });
+        
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            const username = usernameInput.value.trim();
+            const password = passwordInput.value;
+            
+            btnLogin.disabled = true;
+            btnLogin.textContent = '⏳ VERIFICANDO...';
+            
+            setTimeout(() => {
+                ipcRenderer.send('login-attempt', { username, password });
+            }, 800);
+        });
+        
+        ipcRenderer.on('login-result', (event, data) => {
+            if (data.success) {
+                btnLogin.textContent = '✅ ACCESO CONCEDIDO';
+                btnLogin.style.background = 'linear-gradient(135deg, #4caf50 0%, #2e7d32 100%)';
+            } else {
+                errorMsg.classList.add('show');
+                btnLogin.disabled = false;
+                btnLogin.textContent = '🚀 ENTRAR';
+                passwordInput.value = '';
+                passwordInput.focus();
+                
+                setTimeout(() => {
+                    errorMsg.classList.remove('show');
+                }, 3000);
+            }
+        });
+        
+        usernameInput.focus();
+    </script>
+</body>
+</html>

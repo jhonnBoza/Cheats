@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Overlay</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+        }
+        
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: transparent;
+        }
+        
+        #overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+        
+        #info {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            background: rgba(0, 0, 0, 0.9);
+            color: white;
+            padding: 15px 20px;
+            border-radius: 12px;
+            font-family: 'Segoe UI', sans-serif;
+            font-size: 13px;
+            z-index: 9999;
+            border: 2px solid #e94560;
+            min-width: 180px;
+        }
+        
+        .info-title {
+            color: #e94560;
+            font-weight: bold;
+            margin-bottom: 10px;
+            font-size: 15px;
+            text-align: center;
+        }
+        
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 20px;
+            margin: 6px 0;
+        }
+        
+        .info-label {
+            color: #888;
+        }
+        
+        .info-value {
+            color: #4caf50;
+            font-weight: bold;
+            font-family: 'Consolas', monospace;
+            font-size: 14px;
+        }
+        
+        .info-value.big {
+            font-size: 18px;
+            color: #ffff00;
+        }
+        
+        .info-value.warning {
+            color: #ff9800;
+        }
+        
+        .shortcuts {
+            margin-top: 12px;
+            padding-top: 10px;
+            border-top: 1px solid #444;
+            font-size: 10px;
+            color: #666;
+        }
+        
+        .shortcuts kbd {
+            background: #333;
+            padding: 2px 5px;
+            border-radius: 3px;
+            margin-right: 3px;
+            color: #fff;
+        }
+        
+        .help-text {
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid #333;
+            font-size: 11px;
+            color: #ffff00;
+            text-align: center;
+            line-height: 1.4;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="overlay"></canvas>
+    
+    <div id="info">
+        <div class="info-title">🎯 DragonBound Hack</div>
+        <div class="info-row">
+            <span class="info-label">Ángulo:</span>
+            <span class="info-value big" id="angleValue">--°</span>
+        </div>
+        <div class="info-row">
+            <span class="info-label">Potencia:</span>
+            <span class="info-value" id="powerValue">100%</span>
+        </div>
+        <div class="info-row">
+            <span class="info-label">Distancia:</span>
+            <span class="info-value" id="distanceValue">-- px</span>
+        </div>
+        <div class="info-row">
+            <span class="info-label">Posición:</span>
+            <span class="info-value" id="posValue">No fijada</span>
+        </div>
+        <div class="shortcuts">
+            <kbd>Clic Der.</kbd> Fijar posición<br>
+            <kbd>F1</kbd> Ocultar &nbsp;
+            <kbd>F5</kbd> Reset
+        </div>
+        <div class="help-text" id="helpText">
+            <b>CLIC DERECHO</b> sobre tu personaje<br>para fijar punto de disparo
+        </div>
+    </div>
+    
+    <script>
+        const { ipcRenderer } = require('electron');
+        
+        const canvas = document.getElementById('overlay');
+        const ctx = canvas.getContext('2d');
+        
+        let config = {
+            showTrajectory: true,
+            aimAssist: true
+        };
+        
+        let mousePos = { x: 0, y: 0 };
+        let isMouseDown = false;
+        
+        // Punto de inicio (posición del jugador)
+        let playerPos = null;
+        
+        // Parámetros de física ajustables
+        const physics = {
+            gravity: 0.18,      // Gravedad del juego
+            airResistance: 0.995, // Resistencia del aire
+            baseVelocity: 12,    // Velocidad base del proyectil
+            powerScale: 1.5      // Escala de potencia
+        };
+        
+        // Ajustar tamaño del canvas
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+        
+        // Recibir datos del proceso principal
+        ipcRenderer.on('mouse-move', (event, data) => {
+            mousePos = { x: data.x, y: data.y };
+            drawTrajectory();
+        });
+        
+        ipcRenderer.on('mouse-down', (event, data) => {
+            // Clic izquierdo = confirmar disparo
+            if (data.button === 0) {
+                isMouseDown = true;
+            }
+            // Clic derecho = fijar posición del jugador
+            if (data.button === 2) {
+                playerPos = { x: data.x, y: data.y };
+                document.getElementById('posValue').textContent = `${Math.round(data.x)}, ${Math.round(data.y)}`;
+                document.getElementById('helpText').innerHTML = '✅ Posición fijada!<br>Clic derecho para cambiar';
+                document.getElementById('helpText').style.color = '#4caf50';
+            }
+            drawTrajectory();
+        });
+        
+        ipcRenderer.on('mouse-up', (event, data) => {
+            if (data.button === 0) {
+                isMouseDown = false;
+            }
+            drawTrajectory();
+        });
+        
+        ipcRenderer.on('set-player-pos', (event, data) => {
+            playerPos = { x: data.x, y: data.y };
+            document.getElementById('posValue').textContent = `${Math.round(data.x)}, ${Math.round(data.y)}`;
+            document.getElementById('helpText').innerHTML = '✅ Posición fijada!<br>Clic derecho para cambiar';
+            document.getElementById('helpText').style.color = '#4caf50';
+            drawTrajectory();
+        });
+        
+        ipcRenderer.on('reset-player-pos', (event) => {
+            playerPos = null;
+            document.getElementById('posValue').textContent = 'No fijada';
+            document.getElementById('helpText').innerHTML = '<b>CLIC DERECHO</b> sobre tu personaje<br>para fijar punto de disparo';
+            document.getElementById('helpText').style.color = '#ffff00';
+            drawTrajectory();
+        });
+        
+        ipcRenderer.on('config-update', (event, newConfig) => {
+            config = newConfig;
+            if (!config.showTrajectory) {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+            }
+        });
+        
+        // Calcular trayectoria parabólica (física tipo Gunbound/DragonBound)
+        function calculateTrajectory(startX, startY, targetX, targetY, power = 100) {
+            const points = [];
+            
+            // Calcular dirección
+            const dx = targetX - startX;
+            const dy = targetY - startY;
+            const distance = Math.sqrt(dx * dx + dy * dy);
+            
+            // Calcular ángulo (en grados para mostrar, en radianes para cálculos)
+            const angleRad = Math.atan2(dy, dx);
+            const angleDeg = angleRad * (180 / Math.PI);
+            
+            // Velocidad inicial basada en potencia
+            const velocity = physics.baseVelocity * (power / 100) * physics.powerScale;
+            
+            // Componentes de velocidad
+            let vx = velocity * Math.cos(angleRad);
+            let vy = velocity * Math.sin(angleRad);
+            
+            let x = startX;
+            let y = startY;
+            
+            // Simular trayectoria frame por frame
+            for (let t = 0; t < 600; t++) {
+                points.push({ x, y });
+                
+                // Aplicar física
+                vy += physics.gravity;  // Gravedad
+                vx *= physics.airResistance;  // Resistencia del aire
+                vy *= physics.airResistance;
+                
+                x += vx;
+                y += vy;
+                
+                // Salir si sale de la pantalla o está muy abajo
+                if (y > canvas.height + 50 || x < -50 || x > canvas.width + 50) break;
+                if (y > startY + 400) break; // Limitar distancia vertical
+            }
+            
+            // Calcular ángulo en formato del juego (0-90 grados)
+            let gameAngle = -angleDeg;
+            if (gameAngle < 0) gameAngle += 360;
+            if (gameAngle > 90 && gameAngle < 270) {
+                gameAngle = 180 - gameAngle;
+            }
+            
+            return { 
+                points, 
+                angle: gameAngle.toFixed(1),
+                angleRaw: angleDeg.toFixed(1),
+                power,
+                distance: distance.toFixed(0)
+            };
+        }
+        
+        // Dibujar trayectoria
+        function drawTrajectory() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            if (!config.showTrajectory) return;
+            
+            // Usar posición del jugador si está fijada, sino usar posición del mouse como inicio
+            let startX, startY;
+            
+            if (playerPos) {
+                startX = playerPos.x;
+                startY = playerPos.y;
+            } else {
+                // Si no hay posición fijada, dibujar desde donde hace clic
+                // Usar una posición por defecto en el centro-izquierda
+                startX = canvas.width * 0.3;
+                startY = canvas.height * 0.6;
+            }
+            
+            // Calcular trayectoria hacia el mouse
+            const { points, angle, angleRaw, power, distance } = calculateTrajectory(
+                startX, 
+                startY, 
+                mousePos.x, 
+                mousePos.y,
+                100
+            );
+            
+            if (points.length < 2) return;
+            
+            // Dibujar línea de trayectoria con gradiente
+            const gradient = ctx.createLinearGradient(startX, startY, mousePos.x, mousePos.y);
+            gradient.addColorStop(0, '#00ffff');
+            gradient.addColorStop(0.5, isMouseDown ? '#00ff00' : '#ffff00');
+            gradient.addColorStop(1, '#ff8800');
+            
+            ctx.strokeStyle = gradient;
+            ctx.lineWidth = isMouseDown ? 5 : 4;
+            ctx.setLineDash(isMouseDown ? [] : [15, 8]);
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            
+            // Sombra para mayor visibilidad
+            ctx.shadowBlur = 25;
+            ctx.shadowColor = isMouseDown ? '#00ff00' : '#ffff00';
+            
+            ctx.beginPath();
+            ctx.moveTo(points[0].x, points[0].y);
+            
+            for (let i = 1; i < points.length; i++) {
+                ctx.lineTo(points[i].x, points[i].y);
+            }
+            
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+            ctx.setLineDash([]);
+            
+            // Dibujar punto de inicio (posición del jugador)
+            ctx.fillStyle = '#00ffff';
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(startX, startY, 12, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            
+            // Texto "TÚ" en el punto de inicio
+            ctx.fillStyle = '#000';
+            ctx.font = 'bold 10px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('TÚ', startX, startY);
+            
+            // Encontrar punto de impacto (donde la curva empieza a bajar significativamente)
+            let impactIndex = points.length - 1;
+            for (let i = 1; i < points.length; i++) {
+                // Encontrar el punto más cercano al mouse en X
+                if (Math.abs(points[i].x - mousePos.x) < Math.abs(points[impactIndex].x - mousePos.x)) {
+                    impactIndex = i;
+                }
+            }
+            
+            const impactPoint = points[impactIndex];
+            
+            // Dibujar punto de impacto
+            ctx.fillStyle = isMouseDown ? '#ff0000' : '#ff8800';
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(impactPoint.x, impactPoint.y, 14, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            
+            // Círculo exterior de impacto
+            ctx.strokeStyle = isMouseDown ? '#ff0000' : '#ff8800';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([5, 5]);
+            ctx.beginPath();
+            ctx.arc(impactPoint.x, impactPoint.y, 28, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            
+            // Cruz en el punto de impacto
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(impactPoint.x - 10, impactPoint.y);
+            ctx.lineTo(impactPoint.x + 10, impactPoint.y);
+            ctx.moveTo(impactPoint.x, impactPoint.y - 10);
+            ctx.lineTo(impactPoint.x, impactPoint.y + 10);
+            ctx.stroke();
+            
+            // Dibujar línea directa (para referencia)
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+            ctx.lineWidth = 1;
+            ctx.setLineDash([5, 10]);
+            ctx.beginPath();
+            ctx.moveTo(startX, startY);
+            ctx.lineTo(mousePos.x, mousePos.y);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            
+            // Actualizar info
+            document.getElementById('angleValue').textContent = angle + '°';
+            document.getElementById('distanceValue').textContent = distance + ' px';
+        }
+        
+        console.log('🎯 Overlay activo - Presiona F4 sobre tu personaje para fijar posición');
+    </script>
+</body>
+</html>

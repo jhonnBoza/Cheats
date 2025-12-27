@@ -1,0 +1,67 @@
+╔══════════════════════════════════════════════════════════════════════════╗
+║              🎯 DRAGONBOUND BROWSER - HACK INTEGRADO 🎯                  ║
+╠══════════════════════════════════════════════════════════════════════════╣
+║                           Versión 1.0.0                                   ║
+╚══════════════════════════════════════════════════════════════════════════╝
+
+══════════════════════════════════════════════════════════════════════════════
+                              📋 REQUISITOS
+══════════════════════════════════════════════════════════════════════════════
+• Windows 10/11
+• Usuario y contraseña (solicitar al administrador)
+
+══════════════════════════════════════════════════════════════════════════════
+                              🚀 CÓMO USAR
+══════════════════════════════════════════════════════════════════════════════
+
+1️⃣  Doble clic en "INICIAR.bat"
+
+2️⃣  Ingresa tu USUARIO y CONTRASEÑA en la pantalla de login
+
+3️⃣  Se abrirá el navegador personalizado
+
+4️⃣  Haz clic en el botón "🎮 DragonBound" o navega a cualquier sitio
+
+5️⃣  Cuando entres a DragonBound:
+    • El hack se activa automáticamente
+    • HAZ CLIC DERECHO sobre tu personaje para fijar posición
+    • Mueve el mouse hacia donde quieres disparar
+    • La línea amarilla muestra la trayectoria
+    • El panel muestra ángulo y potencia sugeridos
+
+══════════════════════════════════════════════════════════════════════════════
+                         🌐 CARACTERÍSTICAS DEL NAVEGADOR
+══════════════════════════════════════════════════════════════════════════════
+
+• Barra de navegación completa con URL
+• Botones: Atrás, Adelante, Recargar, Inicio
+• Acceso rápido a DragonBound y Google
+• Puedes navegar a cualquier sitio web
+• El hack solo se activa cuando estás en DragonBound
+
+══════════════════════════════════════════════════════════════════════════════
+                              ⌨️ CONTROLES
+══════════════════════════════════════════════════════════════════════════════
+
+    CLIC DERECHO       →  Fijar posición de tu personaje
+    F1                 →  Mostrar/ocultar overlay
+    F2                 →  Toggle aim assist
+    F3                 →  Recargar página
+    F4                 →  Fijar posición (alternativa)
+    F5                 →  Resetear posición fijada
+    CTRL + L           →  Ir a la barra de direcciones
+
+══════════════════════════════════════════════════════════════════════════════
+                              ⚠️ NOTAS
+══════════════════════════════════════════════════════════════════════════════
+• El hack NO dispara por ti, solo te guía con la trayectoria
+• Si te mueves, vuelve a hacer clic derecho en tu nueva posición
+• La física es aproximada, ajusta ligeramente si es necesario
+• Usa los botones en la barra de hack para activar/desactivar funciones
+
+══════════════════════════════════════════════════════════════════════════════
+                           📞 CONTACTO/SOPORTE
+══════════════════════════════════════════════════════════════════════════════
+Para obtener credenciales de acceso, contacta al administrador.
+
+¡Buena suerte en el juego! 🎮
